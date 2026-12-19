@@ -1,0 +1,43 @@
+name: publish
+# push と毎週月曜 09:50(JST)にサイトを作り直して公開する(鮮度の判定を毎週やり直すため)。失敗したら issue。
+on:
+  schedule:
+    - cron: "50 0 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+concurrency:
+  group: publish
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+        run: python3 scripts/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: notify on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create selfcheck --color B60205 2>/dev/null || true
+          if [ "$(gh issue list --label selfcheck --state open --json number -q length)" = "0" ]; then
+            gh issue create --title "publish failed $(date -u +%F)" --label selfcheck \
+              --body "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
