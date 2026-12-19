@@ -9,3 +9,5 @@ https://k-okamoto213.github.io/invoice-soft-hikaku/
 - 計測は GoatCounter(Cookie なし)を repository variable `GOATCOUNTER_CODE` で有効にする。
 
 コードは MIT License。
+
+長い尾の比較ページ(無料プラン・フリーランス・件数別・インボイス/電帳法)は `longtail.json` の公式の記載から `scripts/build.py` が生成する。全行に出典・確認日が必須、30 日超で点検が失敗する。
