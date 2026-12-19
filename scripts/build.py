@@ -6,7 +6,7 @@
 - 広告のリンク(affiliate_url)がある行が 1 つでもあれば、冒頭に【PR】表記を自動で出し、リンクに rel="sponsored" を付ける(景品表示法のステマ規制)。
 - GOATCOUNTER_CODE があるときだけ Cookie なしの計測タグを入れる。外部リンクのクリックは GoatCounter のイベントとして数える。
 """
-import datetime, html, json, os, pathlib
+import datetime, html, json, os, pathlib, shutil
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -52,6 +52,7 @@ LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込
     ("freelance.html", "フリーランス向け", "フリーランス・個人事業主向け請求書ソフトの選び方"),
     ("by-volume.html", "件数別の年額", "請求書の発行数別の年額の早見表"),
     ("invoice-system.html", "インボイス・電帳法", "インボイス制度・電子帳簿保存法の対応の比較"),
+    ("csv-dup-check.html", "重複請求チェック表(無料)", "請求書 CSV の重複請求チェック表(Excel・ods)の無料配布"),
 ]
 for v in LT["vendors"]:
     for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
@@ -163,6 +164,60 @@ lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に
         "請求書ソフト 5 社がインボイス制度(適格請求書)と電子帳簿保存法への対応を公式ページでどう説明しているかを並べた表。確認できなかった点は未確認と明記。",
         "対応の可否を各社の公式ページの記載で並べます。「対応」の説明の細かさは各社で違い、要件の充足を第三者が検証した結果ではありません。税務の判断は税理士や国税庁の案内で確認してください。",
         f"<table><tr><th>サービス</th><th>公式の記載</th>{THEAD_SRC}</tr>{rows_inv}</table>")
+
+# ---- 無料の道具: 請求書 CSV の重複請求チェック表(downloads/ の xlsx・ods。検算の結果は ai-revenue の prototypes/csv-dup-check) ----
+DL = ROOT / "downloads"
+(SITE / "downloads").mkdir(exist_ok=True)
+for f in sorted(DL.glob("seikyusho-chofuku-check*")):
+    shutil.copy(f, SITE / "downloads" / f.name)
+TP = "csv-dup-check.html"
+T_URL = BASE + TP
+T_FILES = {k: f"{BASE}downloads/seikyusho-chofuku-check{k}" for k in (".xlsx", ".ods", "-sample.xlsx", "-sample.ods")}
+T_TITLE = "請求書 CSV の重複請求チェック表(Excel・LibreOffice、無料)"
+T_DESC = "請求書の CSV を貼るだけで、取引先・請求番号・請求日・金額が近い行に印がつく無料の Excel・ods の表。数式のみでマクロなし、500 行まで。使い方と限界つき。"
+T_STEPS = [
+    ("CSV を開く", "会計ソフト・請求書ソフトから出力した CSV を Excel か LibreOffice で開き、取引先・請求番号・請求日・金額の 4 列を用意します。"),
+    ("4 列を貼り付ける", "チェック表の「請求書」シートの A〜D 列(2 行目から最大 500 行)に、値として貼り付けます。サンプルの行は消してかまいません。"),
+    ("請求日を日付にする", "請求日が 2026/11/5 のような日付の表示になっているか確認します。文字のままだと「日付が日付になっていない」と出ます。"),
+    ("許容を決める", "「設定」シートで、日付が近いとみなす日数(初期値は前後 3 日)と金額が近いとみなす差(初期値は 100 円)を決めます。"),
+    ("判定の出た行を原本で確かめる", "J 列に判定が出た行が赤くなります。請求書の原本・取引の記録と見比べて、本当に二重かを確認します。"),
+]
+T_HEAD = "<tr><th>判定</th><th>印がつく条件(同じ取引先の中で)</th></tr>"
+T_ROWS = [("1 請求番号が重複", "請求番号が同じ行が他にある"), ("2 同額・同日", "金額も請求日も同じ行が他にある(番号は違ってよい)"),
+          ("3 同額・近い日", "金額が同じで、請求日が設定の日数以内にずれた行が他にある"),
+          ("4 近い額・近い日", "請求日が設定の日数以内で、金額の差が設定の円以内(同額を除く)の行が他にある"),
+          ("5 取引先名の表記ゆれ?", "請求番号と金額が同じで、取引先名だけ違う行が他にある(「(株)」の有無など)")]
+t_table = f"<table>{T_HEAD}" + "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in T_ROWS) + "</table>"
+t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
+<h2>ダウンロード(無料・登録不要)</h2>
+<ul><li>空の表: <a href="{T_FILES['.xlsx']}">seikyusho-chofuku-check.xlsx</a>(Excel) / <a href="{T_FILES['.ods']}">seikyusho-chofuku-check.ods</a>(LibreOffice)</li>
+<li>架空のサンプル入り: <a href="{T_FILES['-sample.xlsx']}">xlsx</a> / <a href="{T_FILES['-sample.ods']}">ods</a>(取引先・金額はすべて架空です)</li></ul>
+<p>数式だけで作り、マクロは使っていません。Google スプレッドシートには「ファイル → インポート」で取り込めるはずですが、こちらでは試していません(未確認)。</p>
+<h2>使い方</h2><ol>{''.join(f'<li><b>{e(a)}</b>: {e(b)}</li>' for a, b in T_STEPS)}</ol>
+<h2>何に印がつくか</h2>{t_table}
+<p>「集計」シートに、判定ごとの行数と金額の合計が出ます。複数の条件に当たる行は、番号が小さい判定が優先して表示されます(E〜I 列には条件ごとの該当する行数が出ます)。</p>
+<h2>限界(先に読んでください)</h2><ul>
+<li>疑いを示すだけです。二重請求かどうかは、請求書の原本と取引の記録で確認してください。分割払い・毎月同額の定期請求も「同額・近い日」で印がつくことがあります。</li>
+<li>取引先名は完全に同じ文字列でだけ照合します(大文字・小文字は区別しません)。「株式会社」と「(株)」は別の取引先として扱い、5 の判定で拾えることがあるだけです。</li>
+<li>取引先名・請求番号に * ? ~ が入ると照合がずれることがあります。請求番号が数字だけのとき、0001 と 1 は同じと見なされます。</li>
+<li>対象は 500 行までです。月をまたぐ・年をまたぐ重複は、期間を分けずに同じ表へ貼れば見つかります。</li>
+<li>CSV の取り込み・文字コードの変換は含みません。日付が文字になっている CSV は、日付に直してから貼ってください。</li></ul>
+<h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(境界値の行を足した 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 9 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
+配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。</p>"""
+t_ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "SoftwareApplication", "name": "請求書 CSV の重複請求チェック表", "applicationCategory": "BusinessApplication",
+     "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": T_DESC, "url": T_URL,
+     "downloadUrl": T_FILES[".xlsx"], "fileFormat": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet"],
+     "datePublished": "2026-12-20", "dateModified": data["updated"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+     "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}},
+    {"@type": "HowTo", "name": "請求書 CSV から重複請求を見つける", "inLanguage": "ja", "totalTime": "PT10M",
+     "tool": [{"@type": "HowToTool", "name": "Excel または LibreOffice Calc"}],
+     "step": [{"@type": "HowToStep", "position": n, "name": a, "text": b, "url": T_URL} for n, (a, b) in enumerate(T_STEPS, 1)]},
+    {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
+        {"@type": "ListItem", "position": 2, "name": "重複請求チェック表", "item": T_URL}]}]}
+(SITE / TP).write_text(page(T_TITLE + " | 請求書ソフト比較", t_body, TP, ld=t_ld, desc=T_DESC), encoding="utf-8")
 
 urls = [("", data["updated"]), ("privacy.html", data["updated"])] + [(p, data["updated"]) for p, _, _ in LT_PAGES]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
