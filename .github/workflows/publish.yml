@@ -31,6 +31,9 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: notify search engines (IndexNow、アカウント不要・失敗しても公開は成功のまま)
+        continue-on-error: true
+        run: python3 scripts/indexnow.py --send
       - name: notify on failure
         if: failure()
         env:
