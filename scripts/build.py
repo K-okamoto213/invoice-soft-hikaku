@@ -46,8 +46,30 @@ pr = ('<p class="pr">【PR】このページには広告(アフィリエイト�
       if has_ad else "")
 
 
-def page(title, body, path, ld=None):
-    desc = data['lead'][:120]
+LT = json.loads((ROOT / "longtail.json").read_text(encoding="utf-8"))
+LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込める長い尾(需要は推測)
+    ("free-plan.html", "無料プランで比べる", "請求書ソフトの無料プラン比較"),
+    ("freelance.html", "フリーランス向け", "フリーランス・個人事業主向け請求書ソフトの選び方"),
+    ("by-volume.html", "件数別の年額", "請求書の発行数別の年額の早見表"),
+    ("invoice-system.html", "インボイス・電帳法", "インボイス制度・電子帳簿保存法の対応の比較"),
+]
+for v in LT["vendors"]:
+    for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
+        if not v.get(k):
+            errs.append(f"{v.get('name')}: {k} が空")
+    if (today - datetime.date.fromisoformat(v["checked"])).days > STALE_DAYS:
+        stale.append(f"{v['name']}: 確認から {(today - datetime.date.fromisoformat(v['checked'])).days} 日")
+if errs:
+    raise SystemExit("BUILD FAIL:\n" + "\n".join(errs))
+
+
+def navlinks(cur=""):
+    items = [("", "3 社の料金比較(トップ)")] + [(p, n) for p, n, _ in LT_PAGES]
+    return "<nav><p class=m>関連: " + " / ".join(f'<a href="{BASE}{p}">{e(n)}</a>' for p, n in items if p != cur) + "</nav>"
+
+
+def page(title, body, path, ld=None, desc=None):
+    desc = desc or data['lead'][:120]
     ldj = (f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else "")
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{BASE}{path}">
@@ -57,7 +79,7 @@ def page(title, body, path, ld=None):
 table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #ccc;padding:.45em;vertical-align:top;font-size:14px;text-align:left}}
 .pr{{background:#fff3cd;padding:.6em;border:1px solid #e0c870}}.m{{color:#666;font-size:.85em}}
 footer{{margin-top:3em;font-size:.85em;color:#555;border-top:1px solid #ddd;padding-top:1em}}</style>{tag}</head><body>
-{body}<footer>最終確認 {e(data['updated'])}。料金は各社の公式ページを出典とし、変更されることがあります。申し込みの前に公式の最新の表示を確認してください。
+{body}{navlinks(path)}<footer>最終確認 {e(data['updated'])}。料金は各社の公式ページを出典とし、変更されることがあります。申し込みの前に公式の最新の表示を確認してください。
 <a href="{BASE}privacy.html">プライバシー・運営について</a></footer></body></html>"""
 
 
@@ -78,7 +100,73 @@ privacy = """<h1>プライバシー・運営について</h1><p>このサイト�
 <p>ページは公開情報をもとに自動の検査(出典・確認日の必須化と 30 日の鮮度の点検)を通して生成しています。広告を掲載するときは、ページの冒頭に【PR】と表示します。</p>
 <p>誤りの指摘は <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へお願いします。</p>"""
 (SITE / "privacy.html").write_text(page("プライバシー・運営について", privacy, "privacy.html"), encoding="utf-8")
-(SITE / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{BASE}</loc><lastmod>{data["updated"]}</lastmod></url><url><loc>{BASE}privacy.html</loc><lastmod>{data["updated"]}</lastmod></url></urlset>', encoding="utf-8")
+# ---- 長い尾の比較ページ(longtail.json の公式の料金だけが出典。件数別の年額は定価の掛け算・足し算で、広告・順位づけはしない) ----
+V = LT["vendors"]
+VOLS = ["5", "10", "15", "50", "100"]
+THEAD_SRC = "<th>出典・確認</th>"
+
+
+def src(v, url=None):
+    return f'<a href="{e(url or v["source_url"])}" rel="nofollow noopener">公式ページ</a><br><span class=m>{e(v["checked"])} 確認・{e(v["basis"])}</span>'
+
+
+def yen(n):
+    return f"{n:,} 円"
+
+
+def lt_page(path, h1, desc, lead, table_html, extra_html=""):
+    title = f"{h1} | 請求書ソフト比較"
+    url = BASE + path
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "Article", "headline": h1, "inLanguage": "ja", "datePublished": "2026-12-20", "dateModified": data["updated"],
+         "description": desc, "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}, "mainEntityOfPage": url},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
+            {"@type": "ListItem", "position": 2, "name": h1, "item": url}]},
+        {"@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": n, "name": v["name"], "url": v["source_url"]} for n, v in enumerate(V, 1)]}]}
+    body = (f"<h1>{e(h1)}</h1>{pr}<p>{e(lead)}</p><div style=\"overflow-x:auto\">{table_html}</div>{extra_html}"
+            f"<h2>この表の作り方・限界</h2><p>{e(LT['checked'])} に各社の公式ページ(料金ページ・製品ページ・ヘルプ)で確認した記載だけを使っています。"
+            f"金額はすべて税抜で、公式の定価です(キャンペーン・割引は別記)。「年額」は公式の月額・年額から掛け算した計算で、各社が示した数字ではありません。"
+            f"実際に使った感想・画面の検証は含みません(未実施)。公式の表示が変わることがあるので、申し込みの前に出典の公式ページを確認してください。"
+            f"<a href=\"{BASE}\">3 社の料金の比較(トップ)</a>も参照してください。</p>")
+    (SITE / path).write_text(page(title, body, path, ld=ld, desc=desc), encoding="utf-8")
+
+
+rows_free = "".join(f"<tr><th>{e(v['name'])}</th><td>{e(v['free'])}</td><td>{e(v['paid'])}</td><td>{src(v)}</td></tr>" for v in V)
+lt_page("free-plan.html", "請求書ソフトの無料プラン比較(Misoca・freee・Square・MF・ジョブカン)",
+        "請求書ソフト 5 社の無料プランの範囲と、有料に進むときの料金を公式ページだけで比較。Misoca は月 10 通、freee は個別発行が無制限、Square は決済手数料のみ。",
+        "無料プランが恒久であるのは Misoca・freee請求書・Square 請求書の 3 社で、マネーフォワードは 1 か月のトライアル、ジョブカンは 30 日のお試しです。無料の「範囲」(件数・機能・費用の出どころ)がそれぞれ違うので、並べて比べます。",
+        f"<table><tr><th>サービス</th><th>無料の範囲</th><th>有料プラン</th>{THEAD_SRC}</tr>{rows_free}</table>")
+
+cheap = sorted(V, key=lambda v: v["annual_by_volume"]["10"]["yen"])
+rows_fl = "".join(
+    f"<tr><th>{e(v['name'])}</th><td>{yen(v['annual_by_volume']['10']['yen'])}</td><td>{e(v['annual_by_volume']['10']['note'])}</td><td>{e(v['note'])}</td><td>{src(v)}</td></tr>" for v in cheap)
+lt_page("freelance.html", "フリーランス・個人事業主の請求書ソフト: 月 10 通以内なら年額いくらか",
+        "フリーランス・個人事業主が月 10 通以内の請求書を出すときの年額(税抜)を、公式の定価から計算して安い順に並べた表。無料から使える 3 社と、有料の 2 社。",
+        "月に出す請求書が 10 通以内のとき、各社でいちばん安い入口のプランの年額を、安い順に並べました。0 円の 3 社は『何が無料の対象か』(件数・機能・決済手数料)を右の欄で確認してください。",
+        f"<table><tr><th>サービス</th><th>年額(月 10 通)</th><th>どのプランか</th><th>補足</th>{THEAD_SRC}</tr>{rows_fl}</table>",
+        "<h2>確認するときの 3 点</h2><p>① 月の発行数が 10 通を超えそうか(Misoca は 10 通まで無料、超えるとプラン15 年 8,800 円)。② 一括発行・郵送代行が要るか(freee は無料プランでは使えず、スタンダード年払い 23,760 円から)。③ 取引先の登録数(マネーフォワードのパーソナルミニは 15 件まで)。</p>")
+
+head = "<tr><th>サービス</th>" + "".join(f"<th>月 {n} 通</th>" for n in VOLS) + f"{THEAD_SRC}</tr>"
+rows_vol = "".join(
+    f"<tr><th>{e(v['name'])}</th>" + "".join(f"<td>{yen(v['annual_by_volume'][n]['yen'])}<br><span class=m>{e(v['annual_by_volume'][n]['note'])}</span></td>" for n in VOLS)
+    + f"<td>{src(v)}</td></tr>" for v in V)
+lt_page("by-volume.html", "請求書の発行数別 年額の早見表(月 5・10・15・50・100 通、税抜)",
+        "請求書を月 5・10・15・50・100 通出すときの年額(税抜)を、Misoca・freee・マネーフォワード・Square・ジョブカンの公式の定価から計算した早見表。",
+        "月の請求書の発行数ごとに、各社の公式の定価で年間いくらかかるかを 1 枚にまとめました。件数の上限が料金ページに無いサービス(マネーフォワード、ジョブカン)は、上限なしとは断定せず、表の補足に従ってください。",
+        f"<table>{head}{rows_vol}</table>",
+        "<h2>読み方</h2><p>Misoca は月の作成数でプランが分かれ、上限を超える請求書は 1 通 70 円(税抜)の別料金です。freee の無料プランは個別発行・送付なら枚数の上限がなく、一括発行・郵送代行を使うときに有料になります。Square は請求書の送信が無制限で、カード等で支払いを受けたときだけ決済手数料(3.25%)がかかります。</p>")
+
+rows_inv = "".join(f"<tr><th>{e(v['name'])}</th><td>{e(v['invoice'])}</td><td>{src(v, v['invoice_url'])}</td></tr>" for v in V)
+lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に対応した請求書ソフトの比較(公式の記載)",
+        "請求書ソフト 5 社がインボイス制度(適格請求書)と電子帳簿保存法への対応を公式ページでどう説明しているかを並べた表。確認できなかった点は未確認と明記。",
+        "対応の可否を各社の公式ページの記載で並べます。「対応」の説明の細かさは各社で違い、要件の充足を第三者が検証した結果ではありません。税務の判断は税理士や国税庁の案内で確認してください。",
+        f"<table><tr><th>サービス</th><th>公式の記載</th>{THEAD_SRC}</tr>{rows_inv}</table>")
+
+urls = [("", data["updated"]), ("privacy.html", data["updated"])] + [(p, data["updated"]) for p, _, _ in LT_PAGES]
+(SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{m}</lastmod></url>" for p, m in urls) + "</urlset>", encoding="utf-8")
 (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
 (SITE / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
 status = {"built_at": datetime.datetime.now(JST).isoformat(timespec="seconds"), "updated": data["updated"],
