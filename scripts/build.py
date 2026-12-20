@@ -53,6 +53,7 @@ LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込
     ("by-volume.html", "件数別の年額", "請求書の発行数別の年額の早見表"),
     ("invoice-system.html", "インボイス・電帳法", "インボイス制度・電子帳簿保存法の対応の比較"),
     ("csv-dup-check.html", "重複請求チェック表(無料)", "請求書 CSV の重複請求チェック表(Excel・ods)の無料配布"),
+    ("invoice-no-check.html", "登録番号チェック表(無料)", "インボイス登録番号の形式・検査数字チェック表(Excel・ods)の無料配布"),
 ]
 for v in LT["vendors"]:
     for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
@@ -168,7 +169,7 @@ lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に
 # ---- 無料の道具: 請求書 CSV の重複請求チェック表(downloads/ の xlsx・ods。検算の結果は ai-revenue の prototypes/csv-dup-check) ----
 DL = ROOT / "downloads"
 (SITE / "downloads").mkdir(exist_ok=True)
-for f in sorted(DL.glob("seikyusho-chofuku-check*")):
+for f in sorted(list(DL.glob("seikyusho-chofuku-check*")) + list(DL.glob("toroku-bango-check*"))):
     shutil.copy(f, SITE / "downloads" / f.name)
 TP = "csv-dup-check.html"
 T_URL = BASE + TP
@@ -204,7 +205,7 @@ t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
 <li>CSV の取り込み・文字コードの変換は含みません。日付が文字になっている CSV は、日付に直してから貼ってください。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(境界値の行を足した 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 9 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。</p>"""
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。取引先の登録番号の書き方を確かめるときは<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>も使えます。</p>"""
 t_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "請求書 CSV の重複請求チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": T_DESC, "url": T_URL,
@@ -218,6 +219,62 @@ t_ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
         {"@type": "ListItem", "position": 2, "name": "重複請求チェック表", "item": T_URL}]}]}
 (SITE / TP).write_text(page(T_TITLE + " | 請求書ソフト比較", t_body, TP, ld=t_ld, desc=T_DESC), encoding="utf-8")
+
+# ---- 無料の道具 2: インボイス登録番号の形式・検査数字チェック表(検算の結果は ai-revenue の prototypes/invoice-no-check) ----
+IP = "invoice-no-check.html"
+I_URL = BASE + IP
+I_FILES = {k: f"{BASE}downloads/toroku-bango-check{k}" for k in (".xlsx", ".ods", "-sample.xlsx", "-sample.ods")}
+I_TITLE = "インボイス登録番号の形式・検査数字チェック表(Excel・LibreOffice、無料)"
+I_DESC = "T+13 桁の登録番号を列に貼るだけで、T の有無・全角・ハイフン・桁数の崩れと、法人番号の検査数字(チェックデジット)の合否に印がつく無料の Excel・ods の表。数式のみでマクロなし。"
+I_STEPS = [
+    ("番号の列をコピーする", "請求書・取引先の一覧などから、登録番号(T+13 桁)の列をコピーします。"),
+    ("A 列に貼り付ける", "チェック表の「登録番号」シートの A 列(2 行目から最大 500 行)に、値として貼り付けます。サンプルの行は消してかまいません。"),
+    ("判定の列を見る", "K 列の判定が 0 で始まる行は赤(形式の誤り)、2 で始まる行は黄色(検査数字が合わない)になります。"),
+    ("注意の列で直す点を知る", "全角・ハイフン・空白・T の有無は L 列に出ます。表は元の番号を書き換えないので、直すのは自分で行います。"),
+    ("登録の有無は公表サイトで確かめる", "表で形式と検査数字が合っても、登録されているかは分かりません。国税庁の適格請求書発行事業者公表サイトで確認します(表の外の作業です)。"),
+]
+I_ROWS = [("0 数字以外の文字がある(または空)", "T と数字以外の文字が残る(英字の O と数字の 0 の取り違いなど)、または数字部分が空"),
+          ("0 桁数が 13 でない", "T を除いた数字が 12 桁・14 桁など"),
+          ("1 形式 OK・検査数字が一致", "13 桁の数字で、先頭の検査数字が法人番号の式の計算値と同じ"),
+          ("2 形式 OK・検査数字が不一致", "13 桁の数字だが、先頭の検査数字が計算値と違う(入力の誤りの疑い。個人事業者の番号は下の限界を参照)")]
+i_table = "<table><tr><th>判定</th><th>条件</th></tr>" + "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in I_ROWS) + "</table>"
+NTA_C = "https://www.houjin-bangou.nta.go.jp/documents/houjinbangounokousei.pdf"
+NTA_CD = "https://www.houjin-bangou.nta.go.jp/documents/checkdigit.pdf"
+NTA_TUTATSU = "https://www.nta.go.jp/law/tsutatsu/kihon/shohi/01/07.htm"
+NTA_KOHYO = "https://www.invoice-kohyo.nta.go.jp/"
+i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
+<h2>ダウンロード(無料・登録不要)</h2>
+<ul><li>空の表: <a href="{I_FILES['.xlsx']}">toroku-bango-check.xlsx</a>(Excel) / <a href="{I_FILES['.ods']}">toroku-bango-check.ods</a>(LibreOffice)</li>
+<li>サンプル入り: <a href="{I_FILES['-sample.xlsx']}">xlsx</a> / <a href="{I_FILES['-sample.ods']}">ods</a>(サンプルの番号は、国税庁の公開資料にある例と、検査数字を計算して作った例、わざと崩した例です。実在の事業者の登録を示すものではありません)</li></ul>
+<p>数式だけで作り、マクロは使っていません。Google スプレッドシートには「ファイル → インポート」で取り込めるはずですが、こちらでは試していません(未確認)。</p>
+<h2>使い方</h2><ol>{''.join(f'<li><b>{e(a)}</b>: {e(b)}</li>' for a, b in I_STEPS)}</ol>
+<h2>何に印がつくか</h2>{i_table}
+<p>登録番号は「T」+13 桁の数字です。表は、全角の数字・Ｔ・全角空白、各種のハイフン(-、－、ー など)を半角にそろえたうえで、T が付いているか(小文字の t は注意に出ます)、ハイフン・空白が入っているかを注意の列に出します。「集計」シートに、判定ごとの行数と、全角・ハイフン・T なしの行数が出ます。</p>
+<h2>検査数字の式と出典</h2>
+<p>法人番号は 13 桁で、先頭の 1 桁が検査用数字(チェックデジット)、残りの 12 桁が基礎番号です。国税庁の「法人番号の構成」によると、検査用数字は <b>9 −(基礎番号の各桁 Pn × Qn の和を 9 で割った余り)</b> で計算します。Pn は基礎番号の最下位の桁を 1 桁目としたときの n 桁目の数字、Qn は n が奇数なら 1、偶数なら 2 です(財務省令第 2 条)。</p>
+<p>例(国税庁「チェックデジットの計算」の例): 基礎番号 700110005901 は、最下位から数えて奇数桁の和が 11、偶数桁の和が 13 なので、11 + 13×2 = 37、37 を 9 で割った余り 1、9 − 1 = 8。法人番号は 8700110005901 になります。表のサンプルにこの例を入れてあり、一致と判定されます。</p>
+<p>出典: <a href="{NTA_C}" rel="nofollow noopener">国税庁「法人番号の構成」(PDF)</a>・<a href="{NTA_CD}" rel="nofollow noopener">国税庁「チェックデジットの計算」(PDF)</a>。登録番号の構成(法人番号を有する課税事業者は「T+法人番号」、それ以外は「T+13 桁の数字」で、個人番号は使わず法人番号とも重複しない)は<a href="{NTA_TUTATSU}" rel="nofollow noopener">消費税法基本通達 1-7-2</a>。</p>
+<h2>限界(先に読んでください)</h2><ul>
+<li><b>個人事業者などの番号</b>(法人番号がない「T+13 桁」)の検査数字の式は、上の通達や国税庁の登録申請書の記載要領・Q&amp;A では確認できませんでした。表は法人番号の式をすべての番号に当てているので、「2 … 不一致」が出ても、個人事業者の番号なら誤りとは限りません。その場合は形式(T+13 桁の数字)の確認だけの結果として読んでください。</li>
+<li>「形式 OK・一致」は、形式と検査数字の整合だけの結果です。その番号が登録されているか、誰の番号か、登録が有効かは分かりません。</li>
+<li>登録の有無・登録日・失効は、<a href="{NTA_KOHYO}" rel="nofollow noopener">国税庁の適格請求書発行事業者公表サイト</a>で番号を入力して確かめてください。この表と本サイトは、そのサイトへ照会しません(表の外の作業です)。</li>
+<li>タブ・改行・上記以外の記号は取り除かないので「数字以外の文字がある」になります。対象は 500 行までです。</li></ul>
+<h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算(国税庁の式をそのまま実装)と 500 行(国税庁の例・全角・ハイフンの各種・桁数違い・数字の取り違い・隣り合う数字の入れ替えを含む)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 17 通りのコピーは、すべて検算で見つかりました。検算の途中で、Excel の「=」が大文字・小文字を区別しないため小文字の t を T と見なす誤りが見つかり、EXACT 関数に直しました。Excel と Google スプレッドシート自体での動作確認はしていません。
+配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+i_ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "SoftwareApplication", "name": "インボイス登録番号の形式・検査数字チェック表", "applicationCategory": "BusinessApplication",
+     "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": I_DESC, "url": I_URL,
+     "downloadUrl": I_FILES[".xlsx"], "fileFormat": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet"],
+     "datePublished": "2026-12-20", "dateModified": data["updated"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+     "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}},
+    {"@type": "HowTo", "name": "登録番号の形式と検査数字を表でまとめて確かめる", "inLanguage": "ja", "totalTime": "PT5M",
+     "tool": [{"@type": "HowToTool", "name": "Excel または LibreOffice Calc"}],
+     "step": [{"@type": "HowToStep", "position": n, "name": a, "text": b, "url": I_URL} for n, (a, b) in enumerate(I_STEPS, 1)]},
+    {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
+        {"@type": "ListItem", "position": 2, "name": "登録番号チェック表", "item": I_URL}]}]}
+(SITE / IP).write_text(page(I_TITLE + " | 請求書ソフト比較", i_body, IP, ld=i_ld, desc=I_DESC), encoding="utf-8")
 
 urls = [("", data["updated"]), ("privacy.html", data["updated"])] + [(p, data["updated"]) for p, _, _ in LT_PAGES]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
