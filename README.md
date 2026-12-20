@@ -1,6 +1,9 @@
 # 個人事業主の請求書ソフト比較
 
-https://k-okamoto213.github.io/invoice-soft-hikaku/
+公開サイト: https://k-okamoto213.github.io/invoice-soft-hikaku/
+
+- 比較: [無料プラン](https://k-okamoto213.github.io/invoice-soft-hikaku/free-plan.html) / [フリーランス向け](https://k-okamoto213.github.io/invoice-soft-hikaku/freelance.html) / [件数別の年額](https://k-okamoto213.github.io/invoice-soft-hikaku/by-volume.html) / [インボイス・電帳法](https://k-okamoto213.github.io/invoice-soft-hikaku/invoice-system.html)
+- 無料の道具(Excel・LibreOffice): [請求書 CSV の重複請求チェック表](https://k-okamoto213.github.io/invoice-soft-hikaku/csv-dup-check.html) / [インボイス登録番号の検査数字チェック表](https://k-okamoto213.github.io/invoice-soft-hikaku/invoice-no-check.html) / [電帳法のファイル名・一括リネーム表](https://k-okamoto213.github.io/invoice-soft-hikaku/denchoho-filename.html)
 
 公式の料金ページだけを出典にした小さな比較ページ。`data.json` → `scripts/build.py` で生成し、GitHub Pages で公開する。
 
