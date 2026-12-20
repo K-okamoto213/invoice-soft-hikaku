@@ -66,6 +66,36 @@ if errs:
     raise SystemExit("BUILD FAIL:\n" + "\n".join(errs))
 
 
+EX = {x["id"]: x for x in LT.get("extra", [])}
+for x in EX.values():
+    for k in ("name", "plan", "source_url", "checked", "basis"):
+        if not x.get(k):
+            errs.append(f"{x.get('name')}: {k} が空")
+    if (today - datetime.date.fromisoformat(x["checked"])).days > STALE_DAYS:
+        stale.append(f"{x['name']}: 確認から {(today - datetime.date.fromisoformat(x['checked'])).days} 日")
+if errs:
+    raise SystemExit("BUILD FAIL:\n" + "\n".join(errs))
+EX_METHOD = ("追記した補足表(確定申告ソフト・買い切りの PC ソフト)の金額は、AI の補助で各社の公式ページの本文を取得して抜き出し、"
+             "公式ページの表示と照合しました。人が画面で見て確かめた作業ではなく、取得したページ本文との照合です。")
+
+
+def extra_table(h2, lead, ids, vendor_ids=()):
+    """補足の料金表。行ごとに出典 URL と確認日を付ける。広告・順位づけ・価格の構造化データはなし。"""
+    rows = ""
+    for i in vendor_ids:
+        v = next(v for v in V if v["id"] == i)
+        rows += f"<tr><th>{e(v['name'])}</th><td>{e(v['paid'])}</td><td>{e(v['free'])}</td><td>{src(v)}</td></tr>"
+    for i in ids:
+        x = EX[i]
+        rows += (f"<tr><th>{e(x['name'])}</th><td>{e(x['plan'])}</td><td>{e(x['note'])}</td>"
+                 f"<td>{src(x)}</td></tr>")
+    return (f"<h2>{e(h2)}</h2><p class=m>補足の料金表</p><p>{e(lead)}</p><div style=\"overflow-x:auto\"><table><tr><th>サービス</th><th>公式の料金(税抜)</th><th>補足</th>{THEAD_SRC}</tr>{rows}</table></div>")
+
+
+def ref_block(h2, lead, ids, vendor_ids):
+    return extra_table(h2, lead, ids, vendor_ids) + f"<p class=m>{e(EX_METHOD)}</p>"
+
+
 def navlinks(cur=""):
     items = [("", "3 社の料金比較(トップ)")] + [(p, n) for p, n, _ in LT_PAGES]
     return "<nav><p class=m>関連: " + " / ".join(f'<a href="{BASE}{p}">{e(n)}</a>' for p, n in items if p != cur) + "</nav>"
@@ -100,7 +130,7 @@ ld = {"@context": "https://schema.org", "@type": "Article", "headline": data["ti
           {"@type": "ListItem", "position": n, "name": r["name"], "url": r["source_url"]} for n, r in enumerate(data["rows"], 1)]}}
 (SITE / "index.html").write_text(page(data["title"], body, "", ld=ld), encoding="utf-8")
 privacy = """<h1>プライバシー・運営について</h1><p>このサイトは Cookie を使わず、個人を特定する情報を集めません。訪問数とリンクのクリック数を数える場合は GoatCounter(IP アドレスを保存しない集計)だけを使います。</p>
-<p>ページは公開情報をもとに自動の検査(出典・確認日の必須化と 30 日の鮮度の点検)を通して生成しています。広告を掲載するときは、ページの冒頭に【PR】と表示します。</p>
+<p>ページは公開情報をもとに自動の検査(出典・確認日の必須化と 30 日の鮮度の点検)を通して生成しています。広告を掲載するときは、ページの冒頭に広告であることを表示します。</p>
 <p>誤りの指摘は <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へお願いします。</p>"""
 (SITE / "privacy.html").write_text(page("プライバシー・運営について", privacy, "privacy.html"), encoding="utf-8")
 # ---- 長い尾の比較ページ(longtail.json の公式の料金だけが出典。件数別の年額は定価の掛け算・足し算で、広告・順位づけはしない) ----
@@ -132,6 +162,7 @@ def lt_page(path, h1, desc, lead, table_html, extra_html=""):
             f"<h2>この表の作り方・限界</h2><p>{e(LT['checked'])} に各社の公式ページ(料金ページ・製品ページ・ヘルプ)で確認した記載だけを使っています。"
             f"金額はすべて税抜で、公式の定価です(キャンペーン・割引は別記)。「年額」は公式の月額・年額から掛け算した計算で、各社が示した数字ではありません。"
             f"実際に使った感想・画面の検証は含みません(未実施)。公式の表示が変わることがあるので、申し込みの前に出典の公式ページを確認してください。"
+            f"{EX_METHOD if '補足の料金' in extra_html else ''}"
             f"<a href=\"{BASE}\">3 社の料金の比較(トップ)</a>も参照してください。</p>")
     (SITE / path).write_text(page(title, body, path, ld=ld, desc=desc), encoding="utf-8")
 
@@ -149,7 +180,10 @@ lt_page("freelance.html", "フリーランス・個人事業主の請求書ソ�
         "フリーランス・個人事業主が月 10 通以内の請求書を出すときの年額(税抜)を、公式の定価から計算して安い順に並べた表。無料から使える 3 社と、有料の 2 社。",
         "月に出す請求書が 10 通以内のとき、各社でいちばん安い入口のプランの年額を、安い順に並べました。0 円の 3 社は『何が無料の対象か』(件数・機能・決済手数料)を右の欄で確認してください。",
         f"<table><tr><th>サービス</th><th>年額(月 10 通)</th><th>どのプランか</th><th>補足</th>{THEAD_SRC}</tr>{rows_fl}</table>",
-        "<h2>確認するときの 3 点</h2><p>① 月の発行数が 10 通を超えそうか(Misoca は 10 通まで無料、超えるとプラン15 年 8,800 円)。② 一括発行・郵送代行が要るか(freee は無料プランでは使えず、スタンダード年払い 23,760 円から)。③ 取引先の登録数(マネーフォワードのパーソナルミニは 15 件まで)。</p>")
+        "<h2>確認するときの 3 点</h2><p>① 月の発行数が 10 通を超えそうか(Misoca は 10 通まで無料、超えるとプラン15 年 8,800 円)。② 一括発行・郵送代行が要るか(freee は無料プランでは使えず、スタンダード年払い 23,760 円から)。③ 取引先の登録数(マネーフォワードのパーソナルミニは 15 件まで)。</p>"
+        + extra_table("請求書だけ 0 円で済ませる場合と、確定申告ソフトまで 1 社で揃える場合",
+                      "請求書は上の表のとおり Misoca・freee請求書・Square 請求書の無料プランで 0 円にできます。確定申告のソフトも同じ会社で揃えたいときの公式の料金を並べます(請求書機能の有無・範囲は各社で違うため、ここでは比べていません)。",
+                      ["yayoi_shiro", "yayoi_ao_ol", "mf_kakutei"]))
 
 head = "<tr><th>サービス</th>" + "".join(f"<th>月 {n} 通</th>" for n in VOLS) + f"{THEAD_SRC}</tr>"
 rows_vol = "".join(
@@ -159,7 +193,10 @@ lt_page("by-volume.html", "請求書の発行数別 年額の早見表(月 5・1
         "請求書を月 5・10・15・50・100 通出すときの年額(税抜)を、Misoca・freee・マネーフォワード・Square・ジョブカンの公式の定価から計算した早見表。",
         "月の請求書の発行数ごとに、各社の公式の定価で年間いくらかかるかを 1 枚にまとめました。件数の上限が料金ページに無いサービス(マネーフォワード、ジョブカン)は、上限なしとは断定せず、表の補足に従ってください。",
         f"<table>{head}{rows_vol}</table>",
-        "<h2>読み方</h2><p>Misoca は月の作成数でプランが分かれ、上限を超える請求書は 1 通 70 円(税抜)の別料金です。freee の無料プランは個別発行・送付なら枚数の上限がなく、一括発行・郵送代行を使うときに有料になります。Square は請求書の送信が無制限で、カード等で支払いを受けたときだけ決済手数料(3.25%)がかかります。</p>")
+        "<h2>読み方</h2><p>Misoca は月の作成数でプランが分かれ、上限を超える請求書は 1 通 70 円(税抜)の別料金です。freee の無料プランは個別発行・送付なら枚数の上限がなく、一括発行・郵送代行を使うときに有料になります。Square は請求書の送信が無制限で、カード等で支払いを受けたときだけ決済手数料(3.25%)がかかります。</p>"
+        + extra_table("年額のサブスクではなく買い切りの PC ソフトで出す場合",
+                      "月々の発行数に関係なく、買い切りの販売管理ソフトを使う場合の公式の価格です(購入時の価格で、年額ではありません。弥生はサポートのプランごとの価格が公式にあり、ここでは最も安いセルフプラン付きの価格を主に示しています)。",
+                      ["yayoi_hanbai27", "sori_hanbai"]))
 
 rows_inv = "".join(f"<tr><th>{e(v['name'])}</th><td>{e(v['invoice'])}</td><td>{src(v, v['invoice_url'])}</td></tr>" for v in V)
 lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に対応した請求書ソフトの比較(公式の記載)",
@@ -168,8 +205,15 @@ lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に
         f"<table><tr><th>サービス</th><th>公式の記載</th>{THEAD_SRC}</tr>{rows_inv}</table>",
         f"<h2>ソフトを選ぶ前後に使える無料の表</h2><p>取引先の登録番号の書き方は<a href=\"{BASE}invoice-no-check.html\">登録番号の形式・検査数字チェック表</a>、"
         f"電子取引のデータのファイル名(取引日・取引先・金額)を統一するには<a href=\"{BASE}denchoho-filename.html\">電帳法のファイル名チェック・リネーム表</a>、"
-        f"請求書の CSV の二重請求の確認は<a href=\"{BASE}csv-dup-check.html\">重複請求チェック表</a>が使えます(いずれも Excel・ods、無料)。</p>")
+        f"請求書の CSV の二重請求の確認は<a href=\"{BASE}csv-dup-check.html\">重複請求チェック表</a>が使えます(いずれも Excel・ods、無料)。</p>"
+        + extra_table("買い切りのデスクトップ会計・青色申告ソフトの公式の料金(参考)",
+                      "インボイス・電帳法への対応の記載は、ここでは確認していません(料金だけの参考表です)。対応の可否は各社の公式ページで確認してください。",
+                      ["yayoi_ao27", "yayoi_kaikei27", "sori_aoiro", "sori_kaikei"]))
 
+_REF_LEAD = "表を使ったあとに請求書ソフトを選ぶときの参考として、公式の料金だけを並べます(機能の対応の可否は、このページでは確認していません。順位づけもしていません)。"
+REF_T = ref_block("請求書ソフトの公式の料金(参考)", _REF_LEAD, [], ["misoca", "square", "freee"])
+REF_I = ref_block("請求書・確定申告ソフトの公式の料金(参考)", _REF_LEAD, ["yayoi_ao_ol", "mf_kakutei"], ["misoca", "freee"])
+REF_N = ref_block("請求書・確定申告ソフトの公式の料金(参考)", _REF_LEAD, ["yayoi_shiro", "yayoi_ao_ol", "mf_kakutei"], ["misoca", "freee"])
 # ---- 無料の道具: 請求書 CSV の重複請求チェック表(downloads/ の xlsx・ods。検算の結果は ai-revenue の prototypes/csv-dup-check) ----
 DL = ROOT / "downloads"
 (SITE / "downloads").mkdir(exist_ok=True)
@@ -209,7 +253,7 @@ t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
 <li>CSV の取り込み・文字コードの変換は含みません。日付が文字になっている CSV は、日付に直してから貼ってください。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(境界値の行を足した 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 9 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。取引先の登録番号の書き方を確かめるときは<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>、受け取った請求書データのファイル名を整えるときは<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>も使えます。</p>"""
+{REF_T}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。取引先の登録番号の書き方を確かめるときは<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>、受け取った請求書データのファイル名を整えるときは<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>も使えます。</p>"""
 t_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "請求書 CSV の重複請求チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": T_DESC, "url": T_URL,
@@ -265,7 +309,7 @@ i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
 <li>タブ・改行・上記以外の記号は取り除かないので「数字以外の文字がある」になります。対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算(国税庁の式をそのまま実装)と 500 行(国税庁の例・全角・ハイフンの各種・桁数違い・数字の取り違い・隣り合う数字の入れ替えを含む)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 17 通りのコピーは、すべて検算で見つかりました。検算の途中で、Excel の「=」が大文字・小文字を区別しないため小文字の t を T と見なす誤りが見つかり、EXACT 関数に直しました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
+{REF_I}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
 i_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "インボイス登録番号の形式・検査数字チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": I_DESC, "url": I_URL,
@@ -325,7 +369,7 @@ n_body = f"""<h1>{e(N_TITLE)}</h1><p>{e(N_DESC)}</p>
 <li>対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(日付・金額・取引先・長さの境界値、全角・各種の区切り・使えない文字・同名・コマンドの引用符を含む 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した {FN_MUT} 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+{REF_N}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
 n_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "電子帳簿保存法のファイル名チェック・リネーム表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": N_DESC, "url": N_URL,

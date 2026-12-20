@@ -41,5 +41,16 @@
    "invoice": "ヘルプに、クレジットカード払いの領収書のフォーマットがインボイスに対応と記載。請求書そのものの適格請求書への対応は、確認したヘルプのページには記載がなかった(未確認)",
    "invoice_url": "https://jobcan-in.zendesk.com/hc/ja/articles/24139238164121",
    "note": "表示価格は税抜。請求書の月間件数の上限は記載なし"}
+ ],
+ "extra": [
+  {"id": "yayoi_shiro", "name": "やよいの白色申告 オンライン(弥生)", "group": "kakutei", "source_url": "https://www.yayoi-kk.co.jp/products/price/", "checked": "2026-12-20", "basis": "公式(直販価格・税抜)", "plan": "セルフプラン 0 円(永年)/ベーシックプラン 年 11,500 円/トータルプラン 年 21,000 円", "note": "確定申告のソフト。請求書の作成機能の有無は、このページでは確認していません"},
+  {"id": "yayoi_ao_ol", "name": "やよいの青色申告 オンライン(弥生)", "group": "kakutei", "source_url": "https://www.yayoi-kk.co.jp/products/price/", "checked": "2026-12-20", "basis": "公式(直販価格・税抜)", "plan": "セルフプラン 年 11,800 円/ベーシックプラン 年 22,800 円/トータルプラン 年 39,600 円", "note": "弥生の製品一覧ページには「1年間無料で使える」と記載(条件は公式で確認)。確定申告のソフト"},
+  {"id": "mf_kakutei", "name": "マネーフォワード クラウド確定申告(個人)", "group": "kakutei", "source_url": "https://biz.moneyforward.com/tax_return/price/", "checked": "2026-12-20", "basis": "公式(税抜)", "plan": "パーソナルミニ 年払い 10,800 円(月 900 円、月払い 1,680 円)/パーソナル 年払い 22,560 円(月 1,880 円、月払い 2,880 円)/パーソナルプラス 年払い 38,160 円", "note": "パーソナルミニは消費税申告が使えない。2026 年 12 月に料金体系を一部改定と記載"},
+  {"id": "yayoi_ao27", "name": "やよいの青色申告 27(弥生・買い切りの PC ソフト)", "group": "desktop", "source_url": "https://www.yayoi-kk.co.jp/products/price/", "checked": "2026-12-20", "basis": "公式(直販価格・税抜)", "plan": "セルフプラン付き 14,000 円/ベーシックプラン付き 14,000 円/トータルプラン付き 32,000 円", "yen": 14000, "note": "デスクトップ版の確定申告ソフト"},
+  {"id": "yayoi_kaikei27", "name": "弥生会計 27 スタンダード(弥生・買い切りの PC ソフト)", "group": "desktop", "source_url": "https://www.yayoi-kk.co.jp/products/price/", "checked": "2026-12-20", "basis": "公式(直販価格・税抜)", "plan": "セルフプラン付き 60,000 円/ベーシックプラン付き 60,000 円/トータルプラン付き 100,350 円", "yen": 60000, "note": "デスクトップ版の会計ソフト"},
+  {"id": "yayoi_hanbai27", "name": "弥生販売 27 スタンダード(弥生・買い切りの PC ソフト)", "group": "hanbai", "source_url": "https://www.yayoi-kk.co.jp/products/price/", "checked": "2026-12-20", "basis": "公式(直販価格・税抜)", "plan": "セルフプラン付き 60,000 円/ベーシックプラン付き 60,000 円/トータルプラン付き 100,350 円", "yen": 60000, "note": "デスクトップ版の販売管理ソフト(請求書の発行を含む)"},
+  {"id": "sori_hanbai", "name": "ソリマチ 販売王 販売・仕入・在庫(買い切りの PC ソフト)", "group": "hanbai", "source_url": "https://sorimachi.co.jp/products_gyou/spr/", "checked": "2026-12-20", "basis": "公式(税込表示 66,000 円。税抜は 10% で割り戻した計算)", "plan": "税込 66,000 円(税抜に換算すると 60,000 円)", "yen": 60000, "note": "公式は税込だけを表示。税抜の額は税率 10% で割り戻した計算で、公式の表示ではない"},
+  {"id": "sori_aoiro", "name": "ソリマチ みんなの青色申告(買い切りの PC ソフト)", "group": "desktop", "source_url": "https://sorimachi.co.jp/products_gyou/min/", "checked": "2026-12-20", "basis": "公式(税込表示 10,780 円。税抜は 10% で割り戻した計算)", "plan": "税込 10,780 円(税抜に換算すると 9,800 円)", "yen": 9800, "note": "公式は税込だけを表示。個人事業者専用の青色申告ソフト"},
+  {"id": "sori_kaikei", "name": "ソリマチ 会計王(買い切りの PC ソフト)", "group": "desktop", "source_url": "https://sorimachi.co.jp/products_gyou/acc/", "checked": "2026-12-20", "basis": "公式(税込表示 44,000 円。税抜は 10% で割り戻した計算)", "plan": "税込 44,000 円(税抜に換算すると 40,000 円)", "yen": 40000, "note": "公式は税込だけを表示。会計ソフト"}
  ]
 }
