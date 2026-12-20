@@ -54,6 +54,7 @@ LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込
     ("invoice-system.html", "インボイス・電帳法", "インボイス制度・電子帳簿保存法の対応の比較"),
     ("csv-dup-check.html", "重複請求チェック表(無料)", "請求書 CSV の重複請求チェック表(Excel・ods)の無料配布"),
     ("invoice-no-check.html", "登録番号チェック表(無料)", "インボイス登録番号の形式・検査数字チェック表(Excel・ods)の無料配布"),
+    ("denchoho-filename.html", "電帳法のファイル名チェック表(無料)", "電子帳簿保存法の電子取引データのファイル名(日付・取引先・金額)を整えるチェック・リネーム表(Excel・ods)の無料配布"),
 ]
 for v in LT["vendors"]:
     for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
@@ -164,12 +165,15 @@ rows_inv = "".join(f"<tr><th>{e(v['name'])}</th><td>{e(v['invoice'])}</td><td>{s
 lt_page("invoice-system.html", "インボイス制度・電子帳簿保存法に対応した請求書ソフトの比較(公式の記載)",
         "請求書ソフト 5 社がインボイス制度(適格請求書)と電子帳簿保存法への対応を公式ページでどう説明しているかを並べた表。確認できなかった点は未確認と明記。",
         "対応の可否を各社の公式ページの記載で並べます。「対応」の説明の細かさは各社で違い、要件の充足を第三者が検証した結果ではありません。税務の判断は税理士や国税庁の案内で確認してください。",
-        f"<table><tr><th>サービス</th><th>公式の記載</th>{THEAD_SRC}</tr>{rows_inv}</table>")
+        f"<table><tr><th>サービス</th><th>公式の記載</th>{THEAD_SRC}</tr>{rows_inv}</table>",
+        f"<h2>ソフトを選ぶ前後に使える無料の表</h2><p>取引先の登録番号の書き方は<a href=\"{BASE}invoice-no-check.html\">登録番号の形式・検査数字チェック表</a>、"
+        f"電子取引のデータのファイル名(取引日・取引先・金額)を統一するには<a href=\"{BASE}denchoho-filename.html\">電帳法のファイル名チェック・リネーム表</a>、"
+        f"請求書の CSV の二重請求の確認は<a href=\"{BASE}csv-dup-check.html\">重複請求チェック表</a>が使えます(いずれも Excel・ods、無料)。</p>")
 
 # ---- 無料の道具: 請求書 CSV の重複請求チェック表(downloads/ の xlsx・ods。検算の結果は ai-revenue の prototypes/csv-dup-check) ----
 DL = ROOT / "downloads"
 (SITE / "downloads").mkdir(exist_ok=True)
-for f in sorted(list(DL.glob("seikyusho-chofuku-check*")) + list(DL.glob("toroku-bango-check*"))):
+for f in sorted(list(DL.glob("seikyusho-chofuku-check*")) + list(DL.glob("toroku-bango-check*")) + list(DL.glob("denchoho-filename-check*"))):
     shutil.copy(f, SITE / "downloads" / f.name)
 TP = "csv-dup-check.html"
 T_URL = BASE + TP
@@ -205,7 +209,7 @@ t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
 <li>CSV の取り込み・文字コードの変換は含みません。日付が文字になっている CSV は、日付に直してから貼ってください。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(境界値の行を足した 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 9 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。取引先の登録番号の書き方を確かめるときは<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>も使えます。</p>"""
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>を参照してください。取引先の登録番号の書き方を確かめるときは<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>、受け取った請求書データのファイル名を整えるときは<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>も使えます。</p>"""
 t_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "請求書 CSV の重複請求チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": T_DESC, "url": T_URL,
@@ -261,7 +265,7 @@ i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
 <li>タブ・改行・上記以外の記号は取り除かないので「数字以外の文字がある」になります。対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算(国税庁の式をそのまま実装)と 500 行(国税庁の例・全角・ハイフンの各種・桁数違い・数字の取り違い・隣り合う数字の入れ替えを含む)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 17 通りのコピーは、すべて検算で見つかりました。検算の途中で、Excel の「=」が大文字・小文字を区別しないため小文字の t を T と見なす誤りが見つかり、EXACT 関数に直しました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
 i_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "インボイス登録番号の形式・検査数字チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": I_DESC, "url": I_URL,
@@ -275,6 +279,66 @@ i_ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
         {"@type": "ListItem", "position": 2, "name": "登録番号チェック表", "item": I_URL}]}]}
 (SITE / IP).write_text(page(I_TITLE + " | 請求書ソフト比較", i_body, IP, ld=i_ld, desc=I_DESC), encoding="utf-8")
+
+# ---- 無料の道具 3: 電子帳簿保存法のファイル名チェック・リネーム表(検算の結果は ai-revenue の prototypes/denchoho-filename) ----
+FN_MUT = 44
+NP = "denchoho-filename.html"
+N_URL = BASE + NP
+N_FILES = {k: f"{BASE}downloads/denchoho-filename-check{k}" for k in (".xlsx", ".ods", "-sample.xlsx", "-sample.ods")}
+N_TITLE = "電子帳簿保存法のファイル名の付け方・一括リネーム表(Excel・LibreOffice、無料)"
+N_DESC = "取引日・取引先・金額・書類の種類を入れると「20261220_株式会社○○_11000_請求書.pdf」の形のファイル名ができ、使えない文字・長さ・日付の形式の誤りに印がつく無料の Excel・ods の表。リネームのコマンドも出る。数式のみでマクロなし。"
+N_STEPS = [
+    ("4 項目を貼り付ける", "チェック表の「ファイル名」シートの A〜D 列(2 行目から最大 500 行)に、取引日・取引先・金額・書類の種類(任意)を値として貼り付けます。サンプルの行は消してかまいません。"),
+    ("現在のファイル名を入れる(任意)", "E 列に、いま付いているファイル名(フォルダ名なし)を入れると、K・L 列にリネームのコマンドが出ます。拡張子は現在のファイル名から引き継ぎます。"),
+    ("判定を見る", "F 列が「0 誤りあり」の行は赤(新しいファイル名は出ません)、「1 注意あり」は黄色、「2 問題なし」はそのまま使えます。理由は H・I・J 列に出ます。"),
+    ("新しいファイル名で保存し直す", "G 列の名前を使って、手でファイル名を変えるか、K・L 列のコマンドで一括して変えます(下の「一括リネーム」)。コマンドの実行は表の外の作業です。"),
+]
+N_ROWS = [("0 誤りあり", "取引日が日付の形式でない・存在しない日付、取引先が空、金額が 0 以上の整数でない、取引先・書類の種類に使えない文字(\\ / : * ? \" < > | とタブ・改行)がある、ファイル名が 255 文字を超える"),
+          ("1 注意あり", "取引先名・書類の種類に区切りの _ が含まれる、ファイル名が 100 文字を超える、同じ名前になる行が複数ある、現在のファイル名にフォルダの区切りがある"),
+          ("2 問題なし", "上のどれにも当たらない。新しいファイル名がそのまま使える")]
+n_table = "<table><tr><th>判定</th><th>条件</th></tr>" + "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in N_ROWS) + "</table>"
+NTA_QA = "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807denshi/02.htm"
+NTA_QA_IDX = "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807denshi/index.htm"
+n_body = f"""<h1>{e(N_TITLE)}</h1><p>{e(N_DESC)}</p>
+<h2>ダウンロード(無料・登録不要)</h2>
+<ul><li>空の表: <a href="{N_FILES['.xlsx']}">denchoho-filename-check.xlsx</a>(Excel) / <a href="{N_FILES['.ods']}">denchoho-filename-check.ods</a>(LibreOffice)</li>
+<li>サンプル入り: <a href="{N_FILES['-sample.xlsx']}">xlsx</a> / <a href="{N_FILES['-sample.ods']}">ods</a>(取引先はすべて架空です。国税庁の資料にある「㈱霞商店」の例の行を 1 つ含みます)</li></ul>
+<p>数式だけで作り、マクロは使っていません。Google スプレッドシートには「ファイル → インポート」で取り込めるはずですが、こちらでは試していません(未確認)。</p>
+<h2>国税庁の資料が示していること</h2>
+<p>国税庁の「電子帳簿保存法一問一答【電子取引関係】」(2026-12-20 に本文を取得して確認)は、電子取引のデータの保存では、<b>取引年月日その他の日付・取引金額・取引先</b>で検索できる状態が必要だとしています(問48)。保存用のシステムがない場合の方法の 1 つとして、<b>ファイル名に「取引年月日その他の日付」「取引金額」「取引先」を含め、統一した順序で入力しておく</b>ことで、検索の要件を満たすものと考えられる、と示しています(問49)。例は、2021 年 1 月 31 日付の株式会社霞商店からの 110,000 円の請求書データ →「20210131_㈱霞商店_110000」です(問19・問49)。日付は和暦でも西暦でもよいが、混在は検索の妨げになるのでどちらかに統一する、とも書かれています(問49)。</p>
+<p>金額のない書類は、金額を空欄または 0 円とする(空欄の場合は空欄で検索できるようにしておく)(問56)、1 つのデータに複数の取引があるときの日付・金額の取り方は自社で一貫させる(問55)とされています。この表は、これに沿って「取引日(西暦 8 桁)_取引先_金額_書類の種類.拡張子」の順に<b>固定</b>して、ばらつきを防ぎます(書類の種類は国税庁の例にはない、この表の追加の項目です)。</p>
+<p>出典: <a href="{NTA_QA}" rel="nofollow noopener">国税庁「電子帳簿保存法一問一答【電子取引関係】Ⅱ 適用要件」</a>(問19・48・49・51・52・55・56)。一覧は<a href="{NTA_QA_IDX}" rel="nofollow noopener">同・目次</a>。</p>
+<h2>使い方</h2><ol>{''.join(f'<li><b>{e(a)}</b>: {e(b)}</li>' for a, b in N_STEPS)}</ol>
+<h2>何に印がつくか</h2>{n_table}
+<p>取引日は、2026/12/20・2026-12-20・20261220・2026年12月20日・全角・Excel の日付の値を受け付け、8 桁にそろえます(和暦は扱いません)。金額の「,」や「円」・全角は直します。「集計」シートに、判定ごと・原因ごとの行数が出ます。</p>
+<h2>一括リネーム(表の外の作業)</h2>
+<p>この表はファイルに触りません。名前の変更は、次のどちらかで自分で行います。</p>
+<ul><li><b>1 つずつ</b>: Windows はファイルを選んで F2 キー、Mac はファイルを選んで Return キーで名前を変更し、G 列の名前を貼ります。</li>
+<li><b>まとめて(コマンド)</b>: E 列に現在のファイル名を入れた行には、K 列に Windows の PowerShell 用、L 列に Mac のターミナル用のコマンドが出ます。Windows は、フォルダをエクスプローラーで開き、アドレスバーに <code>powershell</code> と入力して Enter、開いた画面に K 列を貼ります。Mac は、ターミナルで <code>cd </code>(最後に空白)と入力してフォルダをドラッグし Enter、L 列を貼ります。Mac の <code>mv -n</code> は同じ名前のファイルがあっても上書きしません。</li></ul>
+<p>コマンドは、貼る前に中身を読み、先に 1 ファイルで試してください。コマンドの実行は利用者の作業で、この表も本サイトも実行しません。<b>Windows・Mac 上でのコマンドの実行は、こちらでは試していません(未確認)</b>。表の中で確かめたのは、コマンドの文字列が想定どおりに作られることです。</p>
+<h2>限界(先に読んでください)</h2><ul>
+<li><b>要件の判定ではありません。</b>この表が見るのは、ファイル名の形と、Windows・Mac で名前に使えない文字だけです。電子取引のデータ保存には、ほかにも要件(改ざん防止の措置など)があります。ファイル名で検索の要件を満たす方法は、税務職員のダウンロードの求めに応じられることが前提とされています(問49)。</li>
+<li>基準期間の売上高が 5,000 万円以下の事業者などは、検索機能の確保が不要になる場合があります(問48・51・52)。自分が当てはまるか、いつの取引から適用されるかは、国税庁の資料や税理士で確認してください。法的な助言ではありません。</li>
+<li>ファイル名の長さ(255 文字・100 文字)と使えない文字は、Windows・Mac の一般的な制約にもとづくこの表の目安で、国税庁の要件ではありません。Windows の予約名(CON・NUL など)、先頭のピリオド、フォルダを含めた全体の長さは見ません。</li>
+<li>取引先名の表記ゆれ(㈱ と 株式会社 など)は直しません。どちらにそろえるかは自分で決めてください。</li>
+<li>セル内の改行は、LibreOffice では数式から見えず、使えない文字として数えられません(Excel では数える設計ですが、Excel での確認はしていません)。</li>
+<li>対象は 500 行までです。</li></ul>
+<h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(日付・金額・取引先・長さの境界値、全角・各種の区切り・使えない文字・同名・コマンドの引用符を含む 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した {FN_MUT} 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
+配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
+<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+n_ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "SoftwareApplication", "name": "電子帳簿保存法のファイル名チェック・リネーム表", "applicationCategory": "BusinessApplication",
+     "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": N_DESC, "url": N_URL,
+     "downloadUrl": N_FILES[".xlsx"], "fileFormat": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet"],
+     "datePublished": "2026-12-20", "dateModified": data["updated"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+     "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}},
+    {"@type": "HowTo", "name": "電子取引データのファイル名を取引日・取引先・金額でそろえる", "inLanguage": "ja", "totalTime": "PT10M",
+     "tool": [{"@type": "HowToTool", "name": "Excel または LibreOffice Calc"}],
+     "step": [{"@type": "HowToStep", "position": n, "name": a, "text": b, "url": N_URL} for n, (a, b) in enumerate(N_STEPS, 1)]},
+    {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
+        {"@type": "ListItem", "position": 2, "name": "電帳法のファイル名チェック表", "item": N_URL}]}]}
+(SITE / NP).write_text(page(N_TITLE + " | 請求書ソフト比較", n_body, NP, ld=n_ld, desc=N_DESC), encoding="utf-8")
 
 urls = [("", data["updated"]), ("privacy.html", data["updated"])] + [(p, data["updated"]) for p, _, _ in LT_PAGES]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
