@@ -67,7 +67,7 @@ JS = r"""
       s = ym(y * 12 + (m - 1) + 3);
       return {status: 'ok', group: 'corp', years: n, deadline: dl, start: iso(s.y, s.m, 1), expiry: endOfYears(s.y, s.m, n)};
     }
-    s = ym(y * 12 + (m - 1) + 2);
+    s = ym(y * 12 + (m - 1) + 3);
     return {status: 'ok', group: 'inv', years: 7, start: iso(s.y, s.m, 1), expiry: endOfYears(s.y, s.m, 7)};
   }
   function calcText(kind, dateText, loss){ return calc(kind, parseDate(dateText), loss); }
