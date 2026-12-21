@@ -10,6 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
+import invoice_tool, invoiceno_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -297,6 +298,7 @@ NTA_CD = "https://www.houjin-bangou.nta.go.jp/documents/checkdigit.pdf"
 NTA_TUTATSU = "https://www.nta.go.jp/law/tsutatsu/kihon/shohi/01/07.htm"
 NTA_KOHYO = "https://www.invoice-kohyo.nta.go.jp/"
 i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
+{invoiceno_tool.tool_html(NTA_C, NTA_CD, NTA_TUTATSU, NTA_KOHYO, guides.CHECKED)}{invoiceno_tool.script()}
 <h2>ダウンロード(無料・登録不要)</h2>
 <ul><li>空の表: <a href="{I_FILES['.xlsx']}">toroku-bango-check.xlsx</a>(Excel) / <a href="{I_FILES['.ods']}">toroku-bango-check.ods</a>(LibreOffice)</li>
 <li>サンプル入り: <a href="{I_FILES['-sample.xlsx']}">xlsx</a> / <a href="{I_FILES['-sample.ods']}">ods</a>(サンプルの番号は、国税庁の公開資料にある例と、検査数字を計算して作った例、わざと崩した例です。実在の事業者の登録を示すものではありません)</li></ul>
@@ -315,7 +317,7 @@ i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
 <li>タブ・改行・上記以外の記号は取り除かないので「数字以外の文字がある」になります。対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算(国税庁の式をそのまま実装)と 500 行(国税庁の例・全角・ハイフンの各種・桁数違い・数字の取り違い・隣り合う数字の入れ替えを含む)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 17 通りのコピーは、すべて検算で見つかりました。検算の途中で、Excel の「=」が大文字・小文字を区別しないため小文字の t を T と見なす誤りが見つかり、EXACT 関数に直しました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-{REF_I}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、インボイスの記載事項(6項目)は<a href="{BASE}invoice-contents.html">適格請求書の記載事項</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
+{invoice_tool.pro_block()}{REF_I}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、インボイスの記載事項(6項目)は<a href="{BASE}invoice-contents.html">適格請求書の記載事項</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
 i_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "インボイス登録番号の形式・検査数字チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": I_DESC, "url": I_URL,
