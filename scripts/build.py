@@ -10,7 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
-import invoice_tool, invoiceno_tool, denchoho_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
+import invoice_tool, invoiceno_tool, denchoho_tool, csvdup_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -245,6 +245,7 @@ T_ROWS = [("1 請求番号が重複", "請求番号が同じ行が他にある")
           ("5 取引先名の表記ゆれ?", "請求番号と金額が同じで、取引先名だけ違う行が他にある(「(株)」の有無など)")]
 t_table = f"<table>{T_HEAD}" + "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in T_ROWS) + "</table>"
 t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
+{csvdup_tool.tool_html()}{csvdup_tool.script()}{invoice_tool.pro_block()}
 <h2>ダウンロード(無料・登録不要)</h2>
 <ul><li>空の表: <a href="{T_FILES['.xlsx']}">seikyusho-chofuku-check.xlsx</a>(Excel) / <a href="{T_FILES['.ods']}">seikyusho-chofuku-check.ods</a>(LibreOffice)</li>
 <li>架空のサンプル入り: <a href="{T_FILES['-sample.xlsx']}">xlsx</a> / <a href="{T_FILES['-sample.ods']}">ods</a>(取引先・金額はすべて架空です)</li></ul>
@@ -378,7 +379,7 @@ n_body = f"""<h1>{e(N_TITLE)}</h1><p>{e(N_DESC)}</p>
 <li>対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(日付・金額・取引先・長さの境界値、全角・各種の区切り・使えない文字・同名・コマンドの引用符を含む 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した {FN_MUT} 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-{REF_N}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書・領収書の保存期間は<a href="{BASE}retention.html">請求書・領収書の保存期間</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+{REF_N}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書・領収書の保存期間は<a href="{BASE}retention.html">請求書・領収書の保存期間</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html#nyuryoku">重複請求チェック表</a>を参照してください。</p>"""
 n_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "電子帳簿保存法のファイル名チェック・リネーム表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": N_DESC, "url": N_URL,
