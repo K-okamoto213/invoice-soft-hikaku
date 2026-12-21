@@ -10,6 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
+import invoice_tool, invoiceno_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -297,6 +298,7 @@ NTA_CD = "https://www.houjin-bangou.nta.go.jp/documents/checkdigit.pdf"
 NTA_TUTATSU = "https://www.nta.go.jp/law/tsutatsu/kihon/shohi/01/07.htm"
 NTA_KOHYO = "https://www.invoice-kohyo.nta.go.jp/"
 i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
+{invoiceno_tool.tool_html(NTA_C, NTA_CD, NTA_TUTATSU, NTA_KOHYO, guides.CHECKED)}{invoiceno_tool.script()}{invoice_tool.pro_block()}
 <h2>ダウンロード(無料・登録不要)</h2>
 <ul><li>空の表: <a href="{I_FILES['.xlsx']}">toroku-bango-check.xlsx</a>(Excel) / <a href="{I_FILES['.ods']}">toroku-bango-check.ods</a>(LibreOffice)</li>
 <li>サンプル入り: <a href="{I_FILES['-sample.xlsx']}">xlsx</a> / <a href="{I_FILES['-sample.ods']}">ods</a>(サンプルの番号は、国税庁の公開資料にある例と、検査数字を計算して作った例、わざと崩した例です。実在の事業者の登録を示すものではありません)</li></ul>
