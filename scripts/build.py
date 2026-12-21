@@ -315,7 +315,7 @@ i_body = f"""<h1>{e(I_TITLE)}</h1><p>{e(I_DESC)}</p>
 <li>タブ・改行・上記以外の記号は取り除かないので「数字以外の文字がある」になります。対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算(国税庁の式をそのまま実装)と 500 行(国税庁の例・全角・ハイフンの各種・桁数違い・数字の取り違い・隣り合う数字の入れ替えを含む)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した 17 通りのコピーは、すべて検算で見つかりました。検算の途中で、Excel の「=」が大文字・小文字を区別しないため小文字の t を T と見なす誤りが見つかり、EXACT 関数に直しました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-{REF_I}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
+{REF_I}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、インボイスの記載事項(6項目)は<a href="{BASE}invoice-contents.html">適格請求書の記載事項</a>を、請求書の CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を、電子取引データのファイル名の整え方は<a href="{BASE}denchoho-filename.html">電帳法のファイル名チェック・リネーム表</a>を参照してください。</p>"""
 i_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "インボイス登録番号の形式・検査数字チェック表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": I_DESC, "url": I_URL,
@@ -375,7 +375,7 @@ n_body = f"""<h1>{e(N_TITLE)}</h1><p>{e(N_DESC)}</p>
 <li>対象は 500 行までです。</li></ul>
 <h2>検算について</h2><p>LibreOffice で再計算した結果を、別に書いた Python の計算と全行(日付・金額・取引先・長さの境界値、全角・各種の区切り・使えない文字・同名・コマンドの引用符を含む 500 行)で照合し、一致を確認しました(xlsx と ods の両方)。数式をわざと壊した {FN_MUT} 通りのコピーは、すべて検算で見つかりました。Excel と Google スプレッドシート自体での動作確認はしていません。
 配布物の使用は自己責任でお願いします。誤りは <a href="https://github.com/K-okamoto213/invoice-soft-hikaku/issues">GitHub の issue</a> へ。</p>
-{REF_N}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
+{REF_N}<p>請求書ソフトそのものの比較は <a href="{BASE}">3 社の料金の比較(トップ)</a>・<a href="{BASE}invoice-system.html">インボイス・電帳法の対応</a>・<a href="{BASE}free-plan.html">無料プランの比較</a>を、請求書・領収書の保存期間は<a href="{BASE}retention.html">請求書・領収書の保存期間</a>を、取引先の登録番号の確認は<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>を、請求書 CSV の確認は<a href="{BASE}csv-dup-check.html">重複請求チェック表</a>を参照してください。</p>"""
 n_ld = {"@context": "https://schema.org", "@graph": [
     {"@type": "SoftwareApplication", "name": "電子帳簿保存法のファイル名チェック・リネーム表", "applicationCategory": "BusinessApplication",
      "operatingSystem": "Excel, LibreOffice Calc", "inLanguage": "ja", "description": N_DESC, "url": N_URL,
