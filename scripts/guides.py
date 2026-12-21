@@ -4,6 +4,8 @@ build.py から guides(BASE, e) を呼ぶ。各ページは (path, 短い名前,
 内容はすべて、2026-12-21 に国税庁のページの本文を取得して確認した記載だけ。解釈・助言は入れず、確認できなかった点は書かない。
 """
 
+import invoice_tool  # invoice-contents.html の入力式チェック(t_68ee79ea)
+
 CHECKED = "2026-12-21"
 NTA_6625 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6625.htm"
 NTA_QA54 = "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-09.pdf"
@@ -41,6 +43,8 @@ def _contents(BASE):
 <h2>記載が必要な 6 項目</h2>
 {_table(["項目", "国税庁の記載", "補足(国税庁の Q&A・解説から)"], rows)}
 <p>出典: {_src(NTA_6625, "国税庁 タックスアンサー No.6625 適格請求書等の記載事項(令和8年4月1日現在法令等)")}、{_src(NTA_QA54, "同 インボイス制度の Q&amp;A 問54〜58(PDF)")}。</p>
+{invoice_tool.tool_html(NTA_6625, NTA_QA54, CHECKED)}
+{invoice_tool.pro_block()}
 <h2>登録番号を書かなかった請求書は?</h2>
 <p>国税庁の Q&amp;A(問54)は、登録番号を記載しないで作った請求書等は、軽減税率制度の区分記載請求書等として取り扱われる、と説明しています(適格請求書にはなりません)。</p>
 <h2>消費税額の端数処理(1 枚につき税率ごとに 1 回)</h2>
