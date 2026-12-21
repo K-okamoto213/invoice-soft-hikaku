@@ -10,7 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
-import invoice_tool, invoiceno_tool, denchoho_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
+import invoice_tool, invoiceno_tool, denchoho_tool, csvdup_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -245,6 +245,7 @@ T_ROWS = [("1 請求番号が重複", "請求番号が同じ行が他にある")
           ("5 取引先名の表記ゆれ?", "請求番号と金額が同じで、取引先名だけ違う行が他にある(「(株)」の有無など)")]
 t_table = f"<table>{T_HEAD}" + "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in T_ROWS) + "</table>"
 t_body = f"""<h1>{e(T_TITLE)}</h1><p>{e(T_DESC)}</p>
+{csvdup_tool.tool_html()}{csvdup_tool.script()}{invoice_tool.pro_block()}
 <h2>ダウンロード(無料・登録不要)</h2>
 <ul><li>空の表: <a href="{T_FILES['.xlsx']}">seikyusho-chofuku-check.xlsx</a>(Excel) / <a href="{T_FILES['.ods']}">seikyusho-chofuku-check.ods</a>(LibreOffice)</li>
 <li>架空のサンプル入り: <a href="{T_FILES['-sample.xlsx']}">xlsx</a> / <a href="{T_FILES['-sample.ods']}">ods</a>(取引先・金額はすべて架空です)</li></ul>
