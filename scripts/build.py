@@ -6,7 +6,10 @@
 - 広告のリンク(affiliate_url)がある行が 1 つでもあれば、冒頭に【PR】表記を自動で出し、リンクに rel="sponsored" を付ける(景品表示法のステマ規制)。
 - GOATCOUNTER_CODE があるときだけ Cookie なしの計測タグを入れる。外部リンクのクリックは GoatCounter のイベントとして数える。
 """
-import datetime, html, json, os, pathlib, shutil
+import datetime, html, json, os, pathlib, shutil, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -55,6 +58,9 @@ LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込
     ("csv-dup-check.html", "重複請求チェック表(無料)", "請求書 CSV の重複請求チェック表(Excel・ods)の無料配布"),
     ("invoice-no-check.html", "登録番号チェック表(無料)", "インボイス登録番号の形式・検査数字チェック表(Excel・ods)の無料配布"),
     ("denchoho-filename.html", "電帳法のファイル名チェック表(無料)", "電子帳簿保存法の電子取引データのファイル名(日付・取引先・金額)を整えるチェック・リネーム表(Excel・ods)の無料配布"),
+    ("invoice-contents.html", "適格請求書の記載事項(6項目)", "適格請求書(インボイス)の記載事項 6 項目のチェックリスト(国税庁の記載)"),
+    ("tokurei.html", "2割特例・3割特例", "インボイスの 2 割特例の期間と、令和9・10年分の個人事業者向け 3 割特例(国税庁の記載)"),
+    ("retention.html", "請求書・領収書の保存期間", "請求書・領収書の保存期間(個人事業主・法人・インボイス、国税庁の記載)"),
 ]
 for v in LT["vendors"]:
     for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
@@ -113,7 +119,7 @@ table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #ccc;padding
 .pr{{background:#fff3cd;padding:.6em;border:1px solid #e0c870}}.m{{color:#666;font-size:.85em}}
 footer{{margin-top:3em;font-size:.85em;color:#555;border-top:1px solid #ddd;padding-top:1em}}</style>{tag}</head><body>
 {body}{navlinks(path)}<footer>最終確認 {e(data['updated'])}。料金は各社の公式ページを出典とし、変更されることがあります。申し込みの前に公式の最新の表示を確認してください。
-<a href="{BASE}privacy.html">プライバシー・運営について</a></footer></body></html>"""
+<a href="{BASE}privacy.html">プライバシー・運営について</a> / <a href="https://k-okamoto213.github.io/">公開サイト一覧</a> / <a href="https://k-okamoto213.github.io/jp-tender-weekly/">入札の週報(同じ運営)</a></footer></body></html>"""
 
 
 body = f"""<h1>{e(data['title'])}</h1>{pr}<p>{e(data['lead'])}</p>
@@ -384,7 +390,20 @@ n_ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ListItem", "position": 2, "name": "電帳法のファイル名チェック表", "item": N_URL}]}]}
 (SITE / NP).write_text(page(N_TITLE + " | 請求書ソフト比較", n_body, NP, ld=n_ld, desc=N_DESC), encoding="utf-8")
 
-urls = [("", data["updated"]), ("privacy.html", data["updated"])] + [(p, data["updated"]) for p, _, _ in LT_PAGES]
+# ---- 国税庁など一次資料だけの解説ページ(guides.py。出典・確認日つき。広告・順位づけなし) ----
+for g_path, g_short, g_h1, g_desc, g_body, g_cites in guides.guides(BASE):
+    g_url = BASE + g_path
+    g_ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "Article", "headline": g_h1, "inLanguage": "ja", "datePublished": guides.CHECKED, "dateModified": guides.CHECKED,
+         "description": g_desc, "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}, "mainEntityOfPage": g_url,
+         "citation": [{"@type": "WebPage", "name": n, "url": u} for n, u in g_cites]},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
+            {"@type": "ListItem", "position": 2, "name": g_short, "item": g_url}]}]}
+    (SITE / g_path).write_text(page(g_h1 + " | 請求書ソフト比較", g_body, g_path, ld=g_ld, desc=g_desc), encoding="utf-8")
+
+_GUIDE_PATHS = {g[0] for g in guides.guides(BASE)}  # 解説ページは確認日(guides.CHECKED)を lastmod にする。入口は関連リンクを足したので同じ日
+urls = [("", guides.CHECKED), ("privacy.html", data["updated"])] + [(p, guides.CHECKED if p in _GUIDE_PATHS else data["updated"]) for p, _, _ in LT_PAGES]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{m}</lastmod></url>" for p, m in urls) + "</urlset>", encoding="utf-8")
 (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
