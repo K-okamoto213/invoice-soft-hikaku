@@ -6,6 +6,7 @@ build.py から guides(BASE, e) を呼ぶ。各ページは (path, 短い名前,
 
 import invoice_tool  # invoice-contents.html の入力式チェック(t_68ee79ea)
 import shogaku_tool  # tokurei.html の少額特例の入力式判定(t_3c365a4f)
+import retention_tool  # retention.html の保存期限の入力式計算(t_8ae095b7)
 
 CHECKED = "2026-12-21"
 NTA_6625 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6625.htm"
@@ -19,6 +20,7 @@ NTA_KICHOU = "https://www.nta.go.jp/taxes/shiraberu/shinkoku/kojin_jigyo/kichou0
 NTA_6496 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6496.htm"
 NTA_PAMPH = "https://www.nta.go.jp/publication/pamph/shohi_kojin/r05/pdf/02-03.pdf"
 NTA_5930 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/hojin/5930.htm"
+NTA_C11 = "https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/hojin/shinkoku/01.htm"
 NTA_DENSHI = "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/tokusetsu/index.htm"
 
 
@@ -63,7 +65,7 @@ def _contents(BASE):
 <li>宛名(書類の交付を受ける事業者の氏名・名称)を必ず入れられるか。</li>
 </ul>
 <p>各社が公式ページでインボイス対応をどう説明しているかは、<a href="{BASE}invoice-system.html">インボイス・電帳法の対応の比較</a>にまとめています。取引先から受け取った請求書の登録番号の形が正しいかは、<a href="{BASE}invoice-no-check.html">登録番号の形式・検査数字チェック表</a>(無料の Excel・ods)で確認できます。</p>
-<p>関連: 税込 1 万円未満の課税仕入れの扱いは<a href="{BASE}tokurei.html#shogaku">少額特例の対象判定</a>に、請求書の保存期間は<a href="{BASE}retention.html">請求書・領収書の保存期間</a>にあります。</p>
+<p>関連: 税込 1 万円未満の課税仕入れの扱いは<a href="{BASE}tokurei.html#shogaku">少額特例の対象判定</a>に、請求書の保存期間は<a href="{BASE}retention.html#kigen">請求書・領収書の保存期間</a>にあります。</p>
 <h2>この記事の限界</h2>
 <p>国税庁の記載を要約した一般的な説明で、個別の取引の判断や税務の助言ではありません。複数の書類で記載事項を満たす場合や、特例の細かい条件は、上の出典と国税庁の窓口・税理士で確認してください。</p>"""
     return ("invoice-contents.html", "適格請求書の記載事項(6項目)",
@@ -103,7 +105,7 @@ def _tokurei(BASE):
 {invoice_tool.pro_block()}
 {shogaku_tool.script()}
 <h2>請求書ソフトとの関係</h2>
-<p>2 割特例・3 割特例は申告のときの計算の特例で、請求書ソフトの機能ではありません。ただし、登録を受けたら適格請求書の記載事項を満たす請求書を出す必要があります。記載事項のチェックリストは<a href="{BASE}invoice-contents.html">適格請求書の記載事項 6 項目</a>に、保存期間は<a href="{BASE}retention.html">請求書・領収書の保存期間</a>に、請求書ソフトの料金は<a href="{BASE}freelance.html">フリーランス向けの年額の比較</a>にあります。</p>
+<p>2 割特例・3 割特例は申告のときの計算の特例で、請求書ソフトの機能ではありません。ただし、登録を受けたら適格請求書の記載事項を満たす請求書を出す必要があります。記載事項のチェックリストは<a href="{BASE}invoice-contents.html">適格請求書の記載事項 6 項目</a>に、保存期間は<a href="{BASE}retention.html#kigen">請求書・領収書の保存期間</a>に、請求書ソフトの料金は<a href="{BASE}freelance.html">フリーランス向けの年額の比較</a>にあります。</p>
 <h2>この記事の限界</h2>
 <p>国税庁の記載の要約です。令和8年度の税制改正では、免税事業者などインボイス発行事業者以外の者からの課税仕入れの控除の経過措置も、適用期限が 2 年延長されて控除割合が見直されました。割合・期間はここでは載せていません(国税庁の特設ページで確認してください)。自分が特例の対象かどうかの判断、簡易課税への切り替えの得失は、税務署・税理士に確認してください。法的な助言ではありません。</p>"""
     return ("tokurei.html", "2割特例・3割特例",
@@ -135,6 +137,9 @@ def _retention(BASE):
 <p>法人は、帳簿と、取引等に関して作成又は受領した書類(注文書・契約書・領収書など)を、その事業年度の確定申告書の提出期限の翌日から 7 年間保存します。青色申告書を提出した事業年度で青色繰越欠損金が生じた事業年度などは 10 年間です(国税庁 {_src(NTA_5930, "タックスアンサー No.5930 帳簿書類等の保存期間")})。</p>
 <h2>消費税のインボイス(課税事業者)</h2>
 <p>消費税の課税事業者が仕入税額控除の要件として保存すべき請求書等や、適格請求書発行事業者として交付した適格請求書の写し・提供した電磁的記録は、上の所得税・法人税の保存期間にかかわらず 7 年間保存します(国税庁)。保存期間は、帳簿を閉鎖した日・請求書等を受領した日の属する課税期間の末日の翌日から 2 か月を経過した日から 7 年間で、6 年目と 7 年目は帳簿か請求書等のどちらか一方を保存すればよいとされています(タックスアンサー No.6625)。</p>
+{retention_tool.tool_html(NTA_KURASHI, NTA_KICHOU, NTA_5930, NTA_6625, NTA_C11, CHECKED)}
+{retention_tool.script()}
+{invoice_tool.pro_block()}
 <h2>電子データでもらった請求書は</h2>
 <p>請求書・領収書を紙ではなく電子データでやりとりした場合は、一定の要件を満たして電子データのまま保存する必要があります(国税庁)。検索の要件を満たす方法として国税庁の一問一答が示すファイル名の付け方は、<a href="{BASE}denchoho-filename.html">電帳法のファイル名の付け方・一括リネーム表</a>(無料の Excel・ods)にまとめています。制度の全体は国税庁の{_src(NTA_DENSHI, "電子帳簿等保存制度特設サイト")}で確認してください。</p>
 <p>関連: 記載事項は<a href="{BASE}invoice-contents.html">適格請求書の記載事項 6 項目</a>に、税込 1 万円未満の課税仕入れで帳簿のみの保存が認められる少額特例は<a href="{BASE}tokurei.html#shogaku">対象判定</a>にあります。</p>
@@ -147,7 +152,7 @@ def _retention(BASE):
 <p>国税庁の記載の要約です。事業の形態(青色・白色・法人・課税事業者かどうか)や、災害・欠損金などの個別の事情で期間が変わることがあります。自分の場合の判断は、税務署・税理士に確認してください。法的な助言ではありません。</p>"""
     return ("retention.html", "請求書・領収書の保存期間",
             "請求書・領収書の保存期間は何年? 個人事業主(青色・白色)・法人・インボイスの 7 年(国税庁の記載)",
-            "請求書・領収書の保存期間を国税庁の記載で整理。個人事業主は青色・白色と書類の種類で 5 年か 7 年、法人は原則 7 年、インボイス(課税事業者)は 7 年。電子データでもらった請求書の扱いも。",
+            "請求書・領収書の保存期間を国税庁の記載で整理。個人事業主は青色・白色と書類の種類で 5 年か 7 年、法人は原則 7 年、インボイス(課税事業者)は 7 年。電子データでもらった請求書の扱いも。保存期限の日付の入力式計算つき。",
             body, [("国税庁 記帳や帳簿等保存", NTA_KURASHI), ("国税庁 No.5930", NTA_5930)])
 
 
