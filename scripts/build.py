@@ -404,7 +404,7 @@ _jt = jikantanka_tool.page_parts(BASE, data["updated"])
 for g_path, g_short, g_h1, g_desc, g_body, g_cites in guides.guides(BASE):
     g_url = BASE + g_path
     g_ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "Article", "headline": g_h1, "inLanguage": "ja", "datePublished": guides.CHECKED, "dateModified": guides.CHECKED,
+        {"@type": "Article", "headline": g_h1, "inLanguage": "ja", "datePublished": guides.CHECKED, "dateModified": guides.MODIFIED.get(g_path, guides.CHECKED),
          "description": g_desc, "author": {"@type": "Organization", "name": "invoice-soft-hikaku"}, "mainEntityOfPage": g_url,
          "citation": [{"@type": "WebPage", "name": n, "url": u} for n, u in g_cites]},
         {"@type": "BreadcrumbList", "itemListElement": [
@@ -413,7 +413,7 @@ for g_path, g_short, g_h1, g_desc, g_body, g_cites in guides.guides(BASE):
     (SITE / g_path).write_text(page(g_h1 + " | 請求書ソフト比較", g_body, g_path, ld=g_ld, desc=g_desc), encoding="utf-8")
 
 _GUIDE_PATHS = {g[0] for g in guides.guides(BASE)}  # 解説ページは確認日(guides.CHECKED)を lastmod にする。入口は関連リンクを足したので同じ日
-urls = [("", guides.CHECKED), ("privacy.html", data["updated"])] + [(p, guides.CHECKED if p in _GUIDE_PATHS else data["updated"]) for p, _, _ in LT_PAGES]
+urls = [("", guides.CHECKED), ("privacy.html", data["updated"])] + [(p, guides.MODIFIED.get(p, guides.CHECKED) if p in _GUIDE_PATHS else data["updated"]) for p, _, _ in LT_PAGES]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{m}</lastmod></url>" for p, m in urls) + "</urlset>", encoding="utf-8")
 (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")

@@ -6,9 +6,11 @@ build.py から guides(BASE, e) を呼ぶ。各ページは (path, 短い名前,
 
 import invoice_tool  # invoice-contents.html の入力式チェック(t_68ee79ea)
 import shogaku_tool  # tokurei.html の少額特例の入力式判定(t_3c365a4f)
+import hikaku_tool  # tokurei.html の 4 方式の納付税額の入力式比較(t_c2e8e702)
 import retention_tool  # retention.html の保存期限の入力式計算(t_8ae095b7)
 
 CHECKED = "2026-12-21"
+MODIFIED = {"tokurei.html": "2026-12-22"}  # 確認日(CHECKED)と別の、ページごとの更新日(入力式の追加など)
 NTA_6625 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6625.htm"
 NTA_QA54 = "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-09.pdf"
 NTA_6498 = "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6498.htm"
@@ -104,13 +106,15 @@ def _tokurei(BASE):
 {shogaku_tool.tool_html(NTA_6496, NTA_PAMPH, CHECKED)}
 {invoice_tool.pro_block()}
 {shogaku_tool.script()}
+{hikaku_tool.tool_html(CHECKED)}
+{hikaku_tool.script()}
 <h2>請求書ソフトとの関係</h2>
 <p>2 割特例・3 割特例は申告のときの計算の特例で、請求書ソフトの機能ではありません。ただし、登録を受けたら適格請求書の記載事項を満たす請求書を出す必要があります。記載事項のチェックリストは<a href="{BASE}invoice-contents.html">適格請求書の記載事項 6 項目</a>に、保存期間は<a href="{BASE}retention.html#kigen">請求書・領収書の保存期間</a>に、請求書ソフトの料金は<a href="{BASE}freelance.html">フリーランス向けの年額の比較</a>にあります。</p>
 <h2>この記事の限界</h2>
 <p>国税庁の記載の要約です。令和8年度の税制改正では、免税事業者などインボイス発行事業者以外の者からの課税仕入れの控除の経過措置も、適用期限が 2 年延長されて控除割合が見直されました。割合・期間はここでは載せていません(国税庁の特設ページで確認してください)。自分が特例の対象かどうかの判断、簡易課税への切り替えの得失は、税務署・税理士に確認してください。法的な助言ではありません。</p>"""
     return ("tokurei.html", "2割特例・3割特例",
             "インボイスの 2 割特例はいつまで? 個人事業主は令和9・10年分が 3 割特例(国税庁の記載)",
-            "インボイスの 2 割特例の期間(令和8年9月30日までの日の属する課税期間)と、令和9年分・令和10年分の個人事業者向け 3 割特例を、国税庁の記載で整理。納付税額の計算、条件、簡易課税との比べ方。少額特例(税込 1 万円未満の仕入れ)の対象判定つき。",
+            "インボイスの 2 割特例の期間(令和8年9月30日までの日の属する課税期間)と、令和9年分・令和10年分の個人事業者向け 3 割特例を、国税庁の記載で整理。納付税額の計算、条件、簡易課税との比べ方。4 方式の納付税額を並べる入力式と、少額特例(税込 1 万円未満の仕入れ)の対象判定つき。",
             body, [("国税庁 2割特例の概要", NTA_2WARI), ("国税庁 令和8年度税制改正特集", NTA_R8), ("国税庁 No.6496", NTA_6496)])
 
 
