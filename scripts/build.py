@@ -10,7 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
-import invoice_tool, invoiceno_tool, denchoho_tool, csvdup_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
+import invoice_tool, invoiceno_tool, denchoho_tool, csvdup_tool, jikantanka_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -62,6 +62,7 @@ LT_PAGES = [  # (path, 短い名前, 題材)。題材は検索の需要が見込
     ("invoice-contents.html", "適格請求書の記載事項(6項目)", "適格請求書(インボイス)の記載事項 6 項目のチェックリスト(国税庁の記載)"),
     ("tokurei.html", "2割特例・3割特例", "インボイスの 2 割特例の期間と、令和9・10年分の個人事業者向け 3 割特例(国税庁の記載)"),
     ("retention.html", "請求書・領収書の保存期間", "請求書・領収書の保存期間(個人事業主・法人・インボイス、国税庁の記載)"),
+    (jikantanka_tool.PATH, "時間単価の計算(無料)", "受注額と作業時間から時間単価・見積との差を出す入力欄と無料の簡易シート(Excel・ods)"),
 ]
 for v in LT["vendors"]:
     for k in ("name", "source_url", "checked", "basis", "free", "paid", "invoice", "invoice_url"):
@@ -393,6 +394,11 @@ n_ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ListItem", "position": 1, "name": "請求書ソフトの料金比較", "item": BASE},
         {"@type": "ListItem", "position": 2, "name": "電帳法のファイル名チェック表", "item": N_URL}]}]}
 (SITE / NP).write_text(page(N_TITLE + " | 請求書ソフト比較", n_body, NP, ld=n_ld, desc=N_DESC), encoding="utf-8")
+
+# ---- 時間単価の計算(jikan-tanka.html。入力欄・無料の簡易シート・booth_url の区画は jikantanka_tool.py) ----
+jikantanka_tool.copy_downloads(SITE)
+_jt = jikantanka_tool.page_parts(BASE, data["updated"])
+(SITE / jikantanka_tool.PATH).write_text(page(_jt[0] + " | 請求書ソフト比較", _jt[2], jikantanka_tool.PATH, ld=_jt[3], desc=_jt[1]), encoding="utf-8")
 
 # ---- 国税庁など一次資料だけの解説ページ(guides.py。出典・確認日つき。広告・順位づけなし) ----
 for g_path, g_short, g_h1, g_desc, g_body, g_cites in guides.guides(BASE):
