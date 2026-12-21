@@ -10,7 +10,7 @@ import datetime, html, json, os, pathlib, shutil, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import guides  # 国税庁など一次資料だけの解説ページ(t_83681024)
-import invoice_tool, invoiceno_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
+import invoice_tool, invoiceno_tool, denchoho_tool  # invoice-no-check.html の入力式判定と Pro 区画(t_2327ba8b)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -352,6 +352,7 @@ n_table = "<table><tr><th>判定</th><th>条件</th></tr>" + "".join(f"<tr><th>{
 NTA_QA = "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807denshi/02.htm"
 NTA_QA_IDX = "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807denshi/index.htm"
 n_body = f"""<h1>{e(N_TITLE)}</h1><p>{e(N_DESC)}</p>
+{denchoho_tool.tool_html(NTA_QA, guides.CHECKED)}{denchoho_tool.script()}{invoice_tool.pro_block()}
 <h2>ダウンロード(無料・登録不要)</h2>
 <ul><li>空の表: <a href="{N_FILES['.xlsx']}">denchoho-filename-check.xlsx</a>(Excel) / <a href="{N_FILES['.ods']}">denchoho-filename-check.ods</a>(LibreOffice)</li>
 <li>サンプル入り: <a href="{N_FILES['-sample.xlsx']}">xlsx</a> / <a href="{N_FILES['-sample.ods']}">ods</a>(取引先はすべて架空です。国税庁の資料にある「㈱霞商店」の例の行を 1 つ含みます)</li></ul>
